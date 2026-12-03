@@ -1,0 +1,30 @@
+name: Template or improvement request
+description: Propose a template, a change to an existing one or a repository improvement.
+labels: [enhancement]
+body:
+  - type: input
+    id: affected-area
+    attributes:
+      label: Affected template or repository area
+      placeholder: powershell/module, documentation or a new template category
+    validations:
+      required: true
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Problem and concrete use case
+      description: Explain who needs this and how it would be used in a consuming repository.
+    validations:
+      required: true
+  - type: textarea
+    id: proposed-change
+    attributes:
+      label: Proposed change
+      description: Describe the smallest change that would solve the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Explain why existing templates or a local adaptation do not meet the need.

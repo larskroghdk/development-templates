@@ -2,6 +2,12 @@
 
 Read [AGENTS.md](AGENTS.md) for the coding standards.
 
+The [documentation index](docs/README.md) links the adaptation guides and template references. Use the [validation guide](docs/validation.md) for local prerequisites and checks.
+
+Use the [issue forms](https://github.com/larskroghdk/development-templates/issues/new/choose) to report bugs, propose templates or request documentation improvements. Bug reports need reproduction steps, the affected template and runtime versions. New template requests need a concrete use case in a consuming repository. Pull requests should explain the resulting behavior, actual validation results and any compatibility changes; the pull request template provides those prompts.
+
+See [SUPPORT.md](.github/SUPPORT.md) for usage questions, [SECURITY.md](.github/SECURITY.md) for private vulnerability reporting and [CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md) for participation standards.
+
 ## Adding a template
 
 A new template needs:
@@ -37,3 +43,5 @@ jobs:
 ```
 
 The workflow reads PSScriptAnalyzer settings from `PSScriptAnalyzerSettings.psd1` in the calling repository's root; copy this repository's file, or pass another path as `settings-path`.
+
+When creating a GitHub release, use generated release notes and review them before publishing. [.github/release.yml](.github/release.yml) groups merged pull requests by the existing `bug`, `enhancement` and `documentation` labels, with other changes included in a final category. It does not publish releases automatically.

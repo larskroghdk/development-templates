@@ -41,7 +41,7 @@ Record every executed command, tool version and result. Distinguish unavailable 
 2. Every template has a CI job in `.github/workflows/ci.yml`, and the README Runtime column matches what CI runs.
 3. PSScriptAnalyzer reports no findings with the repository settings; Pester passes on Windows PowerShell 5.1 and PowerShell 7.
 4. No inline suppressions or disable directives for any linter or analyzer.
-5. Workflows: every action pinned to a full commit SHA, workflow-level `permissions: {}`, least-privilege job permissions, `persist-credentials: false`, `timeout-minutes` on every job, no `${{ }}` expressions inside `run:` scripts, downloaded tools verified by SHA-256.
+5. Workflows: every external action pinned to a full commit SHA, local actions referenced by repository-relative paths, workflow-level `permissions: {}`, least-privilege job permissions, `persist-credentials: false`, `timeout-minutes` on every job, no `${{ }}` expressions inside `run:` scripts, downloaded tools verified by SHA-256.
 6. No secrets, credentials or real hostnames anywhere, including tests and history.
 7. Secure defaults: no disabled certificate validation without a documented reason, no elevated privileges, no forwarding of untrusted input to a command interpreter.
 8. No explanatory comments in code, configuration or workflow files; rationale lives in README.md, AGENTS.md or a template README. Public API documentation (PowerShell comment-based help, Python docstrings, C# XML docs) is allowed.

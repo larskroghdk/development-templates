@@ -51,7 +51,7 @@ This repository holds starter templates. Each template is copied into another re
 
 ## cmd
 
-- `.cmd` files only launch a PowerShell script; logic belongs in PowerShell. See the cmd notes in [README.md](README.md) for why arguments are not forwarded.
+- `.cmd` files only launch a PowerShell script; logic belongs in PowerShell. See the [cmd notes](docs/getting-started.md#cmd) for why arguments are not forwarded.
 
 ## Terraform and Packer
 
@@ -63,7 +63,7 @@ This repository holds starter templates. Each template is copied into another re
 
 ## GitHub Actions
 
-- Pin every action to a full commit SHA. Dependabot updates the SHAs.
+- Pin external actions to a full commit SHA. Local actions use repository-relative paths. Dependabot updates the SHAs.
 - Workflow-level `permissions: {}`; each job requests only what it needs.
 - `persist-credentials: false` on checkout, and `timeout-minutes` on every job.
 - Pass inputs and contexts to `run:` steps through `env`, never as `${{ }}` inside the script.

@@ -306,29 +306,14 @@ jobs:
           persist-credentials: false
 
       - name: Install actionlint, gitleaks and zizmor
-        run: |
-          mkdir -p "$RUNNER_TEMP/bin"
-          install_tool() {
-            local url="$1" sha256="$2" binary="$3"
-            local archive="$RUNNER_TEMP/${url##*/}"
-            curl -fsSLo "$archive" "$url"
-            echo "$sha256  $archive" | sha256sum --check --strict
-            tar -xzf "$archive" -C "$RUNNER_TEMP/bin" "$binary"
-          }
-
-          actionlint_release="https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION"
-          actionlint_url="$actionlint_release/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
-          install_tool "$actionlint_url" "$ACTIONLINT_SHA256" actionlint
-
-          gitleaks_release="https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION"
-          gitleaks_url="$gitleaks_release/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          install_tool "$gitleaks_url" "$GITLEAKS_SHA256" gitleaks
-
-          zizmor_release="https://github.com/zizmorcore/zizmor/releases/download/v$ZIZMOR_VERSION"
-          zizmor_url="$zizmor_release/zizmor-x86_64-unknown-linux-gnu.tar.gz"
-          install_tool "$zizmor_url" "$ZIZMOR_SHA256" zizmor
-
-          echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
+        uses: ./.github/actions/install-validation-tools
+        with:
+          actionlint-version: ${{ env.ACTIONLINT_VERSION }}
+          actionlint-sha256: ${{ env.ACTIONLINT_SHA256 }}
+          gitleaks-version: ${{ env.GITLEAKS_VERSION }}
+          gitleaks-sha256: ${{ env.GITLEAKS_SHA256 }}
+          zizmor-version: ${{ env.ZIZMOR_VERSION }}
+          zizmor-sha256: ${{ env.ZIZMOR_SHA256 }}
 
       - name: Lint workflows with actionlint
         run: actionlint
@@ -337,6 +322,7 @@ jobs:
         run: >-
           zizmor --config .github/zizmor.yml
           .github/workflows/ci.yml .github/workflows/powershell-validation.yml
+          .github/actions/install-validation-tools/action.yml
         env:
           GH_TOKEN: ${{ github.token }}
 

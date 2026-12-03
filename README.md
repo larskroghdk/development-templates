@@ -23,46 +23,10 @@ Every template is validated in [CI](.github/workflows/ci.yml) on GitHub-hosted r
 
 Coding standards are in [AGENTS.md](AGENTS.md); adding, changing and retiring templates is covered in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Editor setup
+## Documentation
 
-Open the repository folder in VS Code and install the recommended extensions (**Extensions: Show Recommended Extensions**). The workspace settings apply `.editorconfig`, use the repository's PSScriptAnalyzer settings, and format Python with ruff and Terraform with `terraform fmt` on save, with the same configuration CI uses.
+- [Getting started](docs/getting-started.md): copy, rename and adapt a template, including editor setup and language-specific notes.
+- [Validation](docs/validation.md): local checks, prerequisites and CI coverage.
+- [Repository tooling](docs/repository-tooling.md): issue forms, pull requests, automation, security reporting and releases.
 
-## Renaming a template
-
-The placeholder names are consistent so they can be replaced with find and replace:
-
-| Placeholder | Used in |
-| --- | --- |
-| `Example.Template` | PowerShell module, .NET namespace and package |
-| `ExampleTemplate` | PowerShell command nouns |
-| `example_template` | Python modules |
-| `example-template` | Shell, cmd and Python command names, Packer templates, Terraform module test values |
-| `example` | Terraform environment workload name, state key and state storage account (`stexampleterraformstate`, which must stay within 24 lowercase letters and digits) |
-
-After renaming a PowerShell module, give the manifest a new `GUID` with `New-Guid`.
-
-## Notes per template
-
-### PowerShell script and module
-
-- Scripts set `$ErrorActionPreference = 'Stop'` and `Set-StrictMode`. An unhandled error ends the script, and `powershell.exe -File` then exits with code 1, which the scheduler or caller sees.
-- Functions do not set `$ErrorActionPreference`: doing so overrides the caller's `-ErrorAction`.
-- The module loads every `.ps1` file below its folder, so `Public/` and an optional `Private/` work without extra code. Exports are listed once, in `FunctionsToExport` in the manifest.
-
-### cmd
-
-- The launcher runs the PowerShell script that sits next to it and returns that script's exit code.
-- It does not forward its own arguments. cmd.exe expands `%*` before it parses the line, so an argument containing `&` or `|` would run as a separate command. Put the script's parameters in the launcher.
-- It calls `powershell.exe` by full path because cmd.exe looks for programs in the current directory before `PATH`.
-- It does not pass `-ExecutionPolicy Bypass`; the machine's policy applies. Add it only when a policy you do not control blocks the script.
-
-### Shell
-
-- Exit codes: 0 success, 1 runtime failure, 2 usage error. Errors go to stderr.
-- Use `mktemp` with `trap '...' EXIT` when the script needs temporary files.
-- `shell/sh` uses only POSIX features. ShellCheck checks it as POSIX `sh` because of its `#!/bin/sh` line.
-
-### Python
-
-- `python/script` uses only the standard library and needs no installation.
-- Invalid input is reported through `argparse`, which prints the usage line and exits with code 2 instead of a traceback.
+The [documentation index](docs/README.md) links the guides and the template-specific references.
