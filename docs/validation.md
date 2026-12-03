@@ -1,4 +1,4 @@
-# Validation
+# ✅ Validation
 
 Run checks for every affected template before submitting a change. The [catalogue](../README.md) lists the runtimes CI exercises, and [ci.yml](../.github/workflows/ci.yml) records the current tool versions and complete command sequences. Commands below start at the repository root unless stated otherwise.
 

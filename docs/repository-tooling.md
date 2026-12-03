@@ -1,4 +1,4 @@
-# Repository tooling
+# ⚙️ Repository tooling
 
 The repository's GitHub configuration supports contribution and validation. Copy a template's implementation and tests into a consuming repository; select repository tooling separately to match that repository's needs.
 

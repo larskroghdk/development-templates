@@ -1,4 +1,4 @@
-# Choosing and adapting a template
+# 🚀 Choosing and adapting a template
 
 Start with the [template catalogue](../README.md). Choose a script for a standalone task, a module or package for shared code, and an infrastructure template for provisioning resources or building images. The catalogue lists the runtime versions exercised by CI.
 

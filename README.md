@@ -1,4 +1,6 @@
-# Templates
+# 🧰 Templates
+
+[![CI](https://github.com/larskroghdk/development-templates/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/larskroghdk/development-templates/actions/workflows/ci.yml)
 
 Reusable development templates for scripts, packages and infrastructure. Copy the template that fits the task, rename it, replace the greeting example with your code, and keep its tests passing.
 

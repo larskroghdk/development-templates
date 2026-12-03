@@ -1,4 +1,4 @@
-# Documentation
+# 📚 Documentation
 
 These guides are for developers copying templates and contributors maintaining this repository.
 
