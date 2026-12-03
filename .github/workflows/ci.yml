@@ -1,0 +1,379 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: Detect changed templates
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      powershell: ${{ steps.detect.outputs.powershell }}
+      python: ${{ steps.detect.outputs.python }}
+      dotnet: ${{ steps.detect.outputs.dotnet }}
+      shell: ${{ steps.detect.outputs.shell }}
+      terraform: ${{ steps.detect.outputs.terraform }}
+      packer: ${{ steps.detect.outputs.packer }}
+      cloud-init: ${{ steps.detect.outputs.cloud-init }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - id: detect
+        name: Select template families to validate
+        run: |
+          template_or_doc='^(powershell|cmd|python|dotnet|shell|terraform|packer|cloud-init)/|\.md$'
+          run_all=true
+          changed_files=''
+          if [[ $GITHUB_EVENT_NAME == pull_request ]]; then
+            changed_files="$(git diff --name-only HEAD^1 HEAD)"
+            if ! grep -qvE "$template_or_doc" <<<"$changed_files"; then
+              run_all=false
+            fi
+          fi
+
+          for family in powershell python dotnet shell terraform packer cloud-init; do
+            pattern="^$family/"
+            if [[ $family == powershell ]]; then
+              pattern='^(powershell|cmd)/'
+            fi
+            if [[ $run_all == true ]] || grep -qE "$pattern" <<<"$changed_files"; then
+              echo "$family=true"
+            else
+              echo "$family=false"
+            fi
+          done >>"$GITHUB_OUTPUT"
+
+  powershell:
+    name: PowerShell and cmd
+    needs: changes
+    if: needs.changes.outputs.powershell == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/powershell-validation.yml
+
+  python:
+    name: Python ${{ matrix.python-version }}
+    needs: changes
+    if: needs.changes.outputs.python == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install development tools
+        working-directory: python/package
+        run: |
+          python -m pip install pip==26.3
+          python -m pip install --group dev
+
+      - name: Lint and check formatting
+        working-directory: python
+        run: |
+          (cd package && ruff check . && ruff format --check .)
+          (cd script && ruff check --config ../package/pyproject.toml .)
+          (cd script && ruff format --check --config ../package/pyproject.toml .)
+
+      - name: Build and install the package
+        working-directory: python/package
+        run: |
+          python -m pip wheel . --no-deps --wheel-dir dist
+          python -m pip install dist/*.whl
+          test "$(example-template Ada)" = 'Hello, Ada.'
+
+      - name: Type-check
+        working-directory: python
+        run: |
+          mypy --config-file package/pyproject.toml package/src package/tests
+          (cd script && mypy --config-file ../package/pyproject.toml .)
+
+      - name: Test the package
+        working-directory: python/package
+        run: python -m pytest -p no:cacheprovider
+
+      - name: Test the script
+        working-directory: python/script
+        run: python -m pytest -p no:cacheprovider tests
+
+  dotnet:
+    name: .NET
+    needs: changes
+    if: needs.changes.outputs.dotnet == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: dotnet/library
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Check formatting
+        run: dotnet format Example.Template.slnx --verify-no-changes
+
+      - name: Build and test
+        run: dotnet test --solution Example.Template.slnx --configuration Release
+
+      - name: Pack
+        run: dotnet pack src/Example.Template --configuration Release --no-build
+
+  shell:
+    name: Bash and POSIX sh
+    needs: changes
+    if: needs.changes.outputs.shell == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Analyze with ShellCheck
+        run: shellcheck shell/*/*.sh shell/*/tests/*.sh
+
+      - name: Test the Bash template
+        run: bash shell/bash/tests/test.sh
+
+      - name: Test the POSIX sh template under dash
+        run: bash shell/sh/tests/test.sh
+        env:
+          POSIX_SHELL: dash
+
+  terraform:
+    name: Terraform ${{ matrix.directory }} ${{ matrix.terraform-version }}
+    needs: changes
+    if: needs.changes.outputs.terraform == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        directory: [module, environment]
+        terraform-version: ["1.7.5", "1.17.3"]
+    defaults:
+      run:
+        working-directory: terraform/${{ matrix.directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
+        with:
+          terraform_version: ${{ matrix.terraform-version }}
+          terraform_wrapper: false
+
+      - name: Install TFLint
+        run: |
+          archive="$RUNNER_TEMP/tflint_linux_amd64.zip"
+          tflint_release="https://github.com/terraform-linters/tflint/releases/download/v$TFLINT_VERSION"
+          curl -fsSLo "$archive" "$tflint_release/tflint_linux_amd64.zip"
+          echo "$TFLINT_SHA256  $archive" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/bin"
+          unzip -q "$archive" tflint -d "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
+        env:
+          TFLINT_VERSION: 0.66.0
+          TFLINT_SHA256: 22be11cadc25cd02401e94c0ccc91aa63467debb8485c2a755d98f4c0a9d1e2e
+
+      - name: Check formatting
+        run: terraform fmt -check -recursive
+
+      - name: Validate
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+
+      - name: Lint with TFLint
+        run: tflint --format compact
+
+      - name: Test
+        run: terraform test
+
+  packer:
+    name: Packer ${{ matrix.template }}
+    needs: changes
+    if: needs.changes.outputs.packer == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        template: [windows, linux]
+    defaults:
+      run:
+        working-directory: packer/${{ matrix.template }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-packer@ce93c3c08a6c2ff2275bf4b54ff0d9a75f6c9789
+        with:
+          version: 1.16.3
+
+      - name: Install plugins
+        run: packer init .
+        env:
+          PACKER_GITHUB_API_TOKEN: ${{ github.token }}
+
+      - name: Check formatting
+        run: packer fmt -check .
+
+      - name: Analyze the test with ShellCheck
+        run: shellcheck tests/*.sh
+
+      - name: Validate and test
+        run: bash tests/validate.sh
+
+  cloud-init:
+    name: cloud-init
+    needs: changes
+    if: needs.changes.outputs.cloud-init == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Install cloud-init
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends cloud-init
+
+      - name: Test the rendered user-data
+        run: /usr/bin/python3 cloud-init/tests/test_user_data.py
+
+  repository:
+    name: Workflows and secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+      ZIZMOR_VERSION: 1.33.1
+      ZIZMOR_SHA256: 3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install actionlint, gitleaks and zizmor
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          install_tool() {
+            local url="$1" sha256="$2" binary="$3"
+            local archive="$RUNNER_TEMP/${url##*/}"
+            curl -fsSLo "$archive" "$url"
+            echo "$sha256  $archive" | sha256sum --check --strict
+            tar -xzf "$archive" -C "$RUNNER_TEMP/bin" "$binary"
+          }
+
+          actionlint_release="https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION"
+          actionlint_url="$actionlint_release/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          install_tool "$actionlint_url" "$ACTIONLINT_SHA256" actionlint
+
+          gitleaks_release="https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION"
+          gitleaks_url="$gitleaks_release/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          install_tool "$gitleaks_url" "$GITLEAKS_SHA256" gitleaks
+
+          zizmor_release="https://github.com/zizmorcore/zizmor/releases/download/v$ZIZMOR_VERSION"
+          zizmor_url="$zizmor_release/zizmor-x86_64-unknown-linux-gnu.tar.gz"
+          install_tool "$zizmor_url" "$ZIZMOR_SHA256" zizmor
+
+          echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
+
+      - name: Lint workflows with actionlint
+        run: actionlint
+
+      - name: Audit workflows with zizmor
+        run: >-
+          zizmor --config .github/zizmor.yml
+          .github/workflows/ci.yml .github/workflows/powershell-validation.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Scan history for secrets with gitleaks
+        run: gitleaks git --redact --verbose .
+
+      - name: Reject file header boilerplate
+        run: |
+          if git grep -nE 'File Name +:'; then
+            echo 'Remove the file header block; git records file name, author and date.' >&2
+            exit 1
+          fi
+
+  ci-result:
+    name: CI result
+    if: always()
+    needs:
+      [
+        changes,
+        powershell,
+        python,
+        dotnet,
+        shell,
+        terraform,
+        packer,
+        cloud-init,
+        repository,
+      ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail if any required job failed or was cancelled
+        run: |
+          if [[ $JOB_RESULTS == *failure* || $JOB_RESULTS == *cancelled* ]]; then
+            echo "Job results: $JOB_RESULTS" >&2
+            exit 1
+          fi
+        env:
+          JOB_RESULTS: ${{ join(needs.*.result, ' ') }}

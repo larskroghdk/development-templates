@@ -1,0 +1,71 @@
+name: PowerShell validation
+
+on:
+  workflow_call:
+    inputs:
+      path:
+        description: Folder to analyze and test, relative to the repository root.
+        type: string
+        default: .
+      settings-path:
+        description: PSScriptAnalyzer settings file, relative to the repository root.
+        type: string
+        default: PSScriptAnalyzerSettings.psd1
+
+permissions: {}
+
+jobs:
+  validate:
+    name: ${{ matrix.shell == 'pwsh' && 'PowerShell 7' || 'Windows PowerShell 5.1' }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    env:
+      PESTER_VERSION: 6.2.0
+      PSSCRIPTANALYZER_VERSION: 1.24.0
+      VALIDATION_PATH: ${{ inputs.path }}
+      SETTINGS_PATH: ${{ inputs.settings-path }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Install Pester
+        run: >-
+          Install-Module -Name Pester -RequiredVersion $env:PESTER_VERSION
+          -Scope CurrentUser -Force -SkipPublisherCheck
+
+      - name: Install PSScriptAnalyzer
+        if: matrix.shell == 'pwsh'
+        run: >-
+          Install-Module -Name PSScriptAnalyzer -RequiredVersion $env:PSSCRIPTANALYZER_VERSION
+          -Scope CurrentUser -Force
+
+      - name: Analyze with PSScriptAnalyzer
+        if: matrix.shell == 'pwsh'
+        run: |
+          $analyzerParameters = @{
+            Path     = $env:VALIDATION_PATH
+            Recurse  = $true
+            Settings = $env:SETTINGS_PATH
+          }
+          $findings = Invoke-ScriptAnalyzer @analyzerParameters
+          $findings | Format-Table -AutoSize -Wrap
+          If ($findings) { Exit 1 }
+
+      - name: Test with Pester
+        run: |
+          Import-Module -Name Pester -RequiredVersion $env:PESTER_VERSION
+          $configuration = New-PesterConfiguration
+          $configuration.Run.Path = $env:VALIDATION_PATH
+          $configuration.Run.Exit = $true
+          $configuration.Output.Verbosity = 'Detailed'
+          Invoke-Pester -Configuration $configuration

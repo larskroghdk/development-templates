@@ -1,0 +1,32 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "PowerShell: Current File",
+      "type": "PowerShell",
+      "request": "launch",
+      "script": "${file}",
+      "args": ["${command:SpecifyScriptArgs}"],
+      "cwd": "${fileDirname}",
+      "createTemporaryIntegratedConsole": true
+    },
+    {
+      "name": "Python: Current File",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${file}",
+      "args": "${command:pickArgs}",
+      "cwd": "${fileDirname}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Python: Package",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "example_template",
+      "args": "${command:pickArgs}",
+      "cwd": "${workspaceFolder}/python/package/src",
+      "console": "integratedTerminal"
+    }
+  ]
+}

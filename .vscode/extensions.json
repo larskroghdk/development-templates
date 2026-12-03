@@ -1,0 +1,15 @@
+{
+  "recommendations": [
+    "editorconfig.editorconfig",
+    "ms-vscode.powershell",
+    "ms-python.python",
+    "ms-python.vscode-pylance",
+    "charliermarsh.ruff",
+    "ms-dotnettools.csharp",
+    "timonwong.shellcheck",
+    "hashicorp.terraform",
+    "hashicorp.hcl",
+    "github.vscode-github-actions",
+    "redhat.vscode-yaml"
+  ]
+}
