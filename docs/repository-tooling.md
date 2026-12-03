@@ -16,7 +16,7 @@ The `CI result` job aggregates the job results and fails if a dependency failed 
 
 [powershell-validation.yml](../.github/workflows/powershell-validation.yml) is the reusable workflow. It accepts `path` and `settings-path`, runs Pester on both PowerShell hosts and runs PSScriptAnalyzer on PowerShell 7. The caller needs a PSScriptAnalyzer settings file. [CONTRIBUTING.md](../CONTRIBUTING.md#releases) shows how to call it with a commit SHA.
 
-The local [install-validation-tools action](../.github/actions/install-validation-tools/action.yml) installs actionlint, gitleaks and zizmor archives for Linux x64. Its six required inputs supply each version and SHA-256 checksum; the CI job holds those pins. Checksums are verified before extraction, and the action adds the installation directory to `GITHUB_PATH`. It does not install Terraform, TFLint, Packer or language dependencies.
+The local [install-validation-tools action](../.github/actions/install-validation-tools/action.yml) installs actionlint, gitleaks and zizmor archives for Linux x64 under `$RUNNER_TEMP/bin`. Its six required inputs supply each version and SHA-256 checksum; the CI job holds those pins. Checksums are verified before extraction, and CI invokes each tool by its explicit path without modifying `GITHUB_PATH`. It does not install Terraform, TFLint, Packer or language dependencies.
 
 ## Dependency maintenance and releases
 

@@ -53,5 +53,3 @@ runs:
         zizmor_release="https://github.com/zizmorcore/zizmor/releases/download/v$ZIZMOR_VERSION"
         zizmor_url="$zizmor_release/zizmor-x86_64-unknown-linux-gnu.tar.gz"
         install_tool "$zizmor_url" "$ZIZMOR_SHA256" zizmor
-
-        echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"

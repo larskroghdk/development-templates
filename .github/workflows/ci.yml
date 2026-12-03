@@ -316,18 +316,18 @@ jobs:
           zizmor-sha256: ${{ env.ZIZMOR_SHA256 }}
 
       - name: Lint workflows with actionlint
-        run: actionlint
+        run: '"$RUNNER_TEMP/bin/actionlint"'
 
       - name: Audit workflows with zizmor
         run: >-
-          zizmor --config .github/zizmor.yml
+          "$RUNNER_TEMP/bin/zizmor" --config .github/zizmor.yml
           .github/workflows/ci.yml .github/workflows/powershell-validation.yml
           .github/actions/install-validation-tools/action.yml
         env:
           GH_TOKEN: ${{ github.token }}
 
       - name: Scan history for secrets with gitleaks
-        run: gitleaks git --redact --verbose .
+        run: '"$RUNNER_TEMP/bin/gitleaks" git --redact --verbose .'
 
       - name: Reject file header boilerplate
         run: |
